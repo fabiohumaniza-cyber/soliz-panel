@@ -1574,9 +1574,12 @@ function pmede() {
         return;
     }
     var c = document.getElementById('ppcanvas');
+    /* 19/11: no modo banco as medidas saem em pixels da imagem original, que nao mudam com a janela */
+    var dW = c.width, dH = c.height, baseImg = false, imO = document.getElementById('ppfoto');
+    if (typeof BK !== 'undefined' && BK.J && imO && imO.naturalWidth && imO.naturalHeight) { dW = imO.naturalWidth; dH = imO.naturalHeight; baseImg = true; }
     var t = E.nos && E.nos.length ? E.nos : E.tracos[E.tracos.length - 1];
-    var aberto = E.nos ? false : Math.hypot((t[0].x - t[t.length - 1].x) * c.width, (t[0].y - t[t.length - 1].y) * c.height) > c.width * 0.05;
-    var g = geo(t.map(function (p) { return { x: p.x * c.width, y: p.y * c.height }; }));
+    var aberto = E.nos ? false : Math.hypot((t[0].x - t[t.length - 1].x) * dW, (t[0].y - t[t.length - 1].y) * dH) > dW * 0.05;
+    var g = geo(t.map(function (p) { return { x: p.x * dW, y: p.y * dH }; }));
     sub.innerHTML = aberto
         ? '<span style="color:#FFD166">⚠ Contour <b>open</b>. ' +
             '<b>Release and click again to continue</b> from where you stopped. ' +
@@ -1586,7 +1589,7 @@ function pmede() {
             (E.nos ? ' <span style="color:#6FCF97">' + (E.ajustados || 0) + ' node(s) adjusted by you.</span>' : ''));
     var s = E.escala, mmPx = null;
     if (s) {
-        var lin = Math.hypot((s.linha.b.x - s.linha.a.x) * c.width, (s.linha.b.y - s.linha.a.y) * c.height);
+        var lin = Math.hypot((s.linha.b.x - s.linha.a.x) * dW, (s.linha.b.y - s.linha.a.y) * dH);
         if (lin > 0)
             mmPx = s.mm / lin;
     }
@@ -1629,7 +1632,7 @@ function pmede() {
             area: +(g.area * mmPx * mmPx).toFixed(1), per: +mm(g.per),
             assim: g.assim, assimMenor: g.assimMenor, assim2: g.assim2,
             compac: +g.compac.toFixed(2), solidez: +(g.solidez * 100).toFixed(0),
-            nos: (E2.ajustados || 0), mm: true };
+            nos: (E2.ajustados || 0), mm: true, base: baseImg ? 'imagem' : 'tela' };
         var Cc = analisaCor();
         if (Cc) {
             E2.calc.cores = Cc.cores;
@@ -1644,7 +1647,7 @@ function pmede() {
             area: Math.round(g.area), per: Math.round(g.per),
             assim: g.assim, assimMenor: g.assimMenor, assim2: g.assim2,
             compac: +g.compac.toFixed(2), solidez: +(g.solidez * 100).toFixed(0),
-            nos: (E3.ajustados || 0), mm: false };
+            nos: (E3.ajustados || 0), mm: false, base: baseImg ? 'imagem' : 'tela' };
         var Cd = analisaCor();
         if (Cd) {
             E3.calc.cores = Cd.cores;
@@ -2165,6 +2168,7 @@ function bkMontaSobre(){
   h+='<p><b>What is not here.</b> The engine code, the rule names and the IMA++ reference contour. Photos come from the public ISIC Archive (all CC-0); nothing is hosted here besides this page and the run data.</p>';
   h+='<p><b>Integrity.</b> Engine file set <code>'+bkEsc((J.motor||{}).hash_conjunto)+'</code>. Sealed result:</p><ul>'+
      (J.origem||[]).map(function(o){return '<li><code>'+bkEsc(o.arquivo)+'</code> <code>'+bkEsc(o.sha256)+'</code></li>';}).join('')+'</ul>';
+  h+='<p><b>Only an aid.</b> This tool is only an aid to the physician. The tracing, the on-screen measurements and the color reading that follows the cursor assist; none of them is an exact measurement.</p>';
   h+='<p><b>Your adjustments.</b> You can open any image full screen and move the contour nodes. This stays in your browser only and does not change the run numbers.</p><p><b>Visits.</b> This page counts anonymous visits (GoatCounter: no cookies, no personal data).</p></div>';
   document.getElementById('bkSobre').innerHTML=h;
 }
@@ -2242,12 +2246,34 @@ function bkTextosTela(){ if(!BK.J) return;
     '<b>On a laptop:</b> two fingers on the trackpad <b>move</b> the image · pinch (or Ctrl + two fingers) <b>zooms</b>.<br>'+
     '<b>With a mouse:</b> the wheel zooms at the cursor.<br><b>✋ Move image</b> lets you drag with a normal click.<br><br>'+
     'Drag a <b>square</b> to fit the border; double-click on the line to add another.<br><br>'+
-    'The measurements above are computed in your browser from the contour on screen, in pixels. They are not run numbers: those are on the lesion screen.'; }
+    'The measurements above are computed in your browser from the contour on screen, in pixels of the original image, so they do not change with the size of the window. They are not run numbers: those are on the lesion screen.';
+  /* 19/11: a frase do auxiliar, no alto das medidas da tela cheia */
+  var pm=document.querySelector('#telap .pmed'); if(pm && !document.getElementById('bkAuxiliar')){ var a=document.createElement('div'); a.id='bkAuxiliar';
+    a.style.cssText='background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;line-height:1.5;color:#F6E7BF';
+    a.textContent='This tool is only an aid to the physician. The tracing, the on-screen measurements and the color reading that follows the cursor assist; none of them is an exact measurement.';
+    pm.insertBefore(a,pm.firstChild); } }
+/* Conserto da tela cheia (19/11/2026, Otsu; "confirma" do Fabio as 13h30). Antes, a foto em pe, a quadrada, ou qualquer foto numa
+   janela baixa ficava com faixas pretas dos lados, e a camada do contorno ocupava a caixa inteira, esticando o contorno para os lados.
+   Agora a foto ocupa so o espaco dela e a camada do contorno tem o tamanho e a posicao exatos da foto. So no modo banco. */
+function bkAjustaFoto(){
+  var im=document.getElementById('ppfoto'), alvo=document.getElementById('pzalvo'), box=document.getElementById('pzoom');
+  if(!im||!alvo||!box) return;
+  im.style.width=''; im.style.height=''; im.style.objectFit=''; alvo.style.width=''; alvo.style.margin='';
+  if(!im.naturalWidth||!im.naturalHeight) return;
+  var W=box.clientWidth, H=parseFloat(getComputedStyle(im).maxHeight); if(!(W>0)) return;
+  var w=W, h=W*im.naturalHeight/im.naturalWidth;
+  if(H>0 && h>H){ h=H; w=H*im.naturalWidth/im.naturalHeight; }
+  w=Math.max(1,Math.floor(w)); h=Math.max(1,Math.round(w*im.naturalHeight/im.naturalWidth)); if(H>0 && h>H) h=Math.floor(H);
+  im.style.width=w+'px'; im.style.height=h+'px'; im.style.objectFit='fill';
+  alvo.style.width=w+'px'; alvo.style.margin='0 auto';
+}
+var _bkPdim=pdim;
+pdim=function(){ if(BK.J) bkAjustaFoto(); _bkPdim(); };
 var _bkPmede=pmede;
 pmede=function(){ var c=document.getElementById('ppcanvas'), t=document.getElementById('telap');
   if(BK.J && (!c||!c.width||!c.height||!t||t.className.indexOf('on')<0)) return;
   _bkPmede();
-  if(BK.J){ var esc=document.getElementById('pmEscala'); if(esc&&esc.className.indexOf('sem')>=0) esc.innerHTML='⚠ <b>No scale.</b> The dataset images carry no size marker, so values are in pixels.'; } };
+  if(BK.J){ var esc=document.getElementById('pmEscala'); if(esc&&esc.className.indexOf('sem')>=0) esc.innerHTML='⚠ <b>No scale.</b> The dataset images carry no size marker, so values are in pixels of the original image.'; } };
 var _bkFecharPincel=fecharPincel;
 function bkFechaTela(){ var d=document.getElementById('bkDica'); if(d) d.style.display='none'; bkPaineisFecha(); BK.nav=true; _bkFecharPincel(); BK.nav=false; if(BK.J){ bkContaFilas(); bkFiltra(); } }
 fecharPincel=function(){ if(BK.J && history.state && history.state.bk==='tela') history.back(); else bkFechaTela(); };
@@ -2391,14 +2417,14 @@ function bkCaso(id){
      (L.estado==='sinalizada'?'<div class="aviso" style="margin-top:10px">Flagged: the core refused and the '+bkEsc(L.peca)+' drew this contour. It is shown with a warning and counts 0 in the primary.</div>':'')+
      '<div class="fcap">Image from the public ISIC Archive, '+bkEsc(L.licenca||'CC-0')+' · <a href="'+bkEsc(L.foto)+'" target="_blank" rel="noopener">original file</a>. The IMA++ reference contour is not shown.</div></div>';
   var K=EDx.calc;
-  if(K && K.area>0 && (EDx.ajustados || !EDx.doMotor)){ var u=K.mm?' mm':' px', u2=K.mm?' mm²':' px²';
+  if(K && K.area>0 && (EDx.ajustados || !EDx.doMotor) && (K.mm || K.base==='imagem')){ var u=K.mm?' mm':' px', u2=K.mm?' mm²':' px²';
     h+='<div class="card"><h3>Measurement of your adjustment<span class="marcado">computed in the browser</span></h3>'+
        '<div class="obsnota" style="font-size:12px;color:var(--tinta3);margin:0 0 8px">From the contour you adjusted in full screen. Not a run number: those are under “Work queue” and “Dice”.</div>'+
        '<div class="medida" style="margin-top:0;flex-wrap:wrap"><div><b>'+K.maior+u+'</b>major axis</div><div><b>'+K.menor+u+'</b>minor axis</div>'+
        '<div><b>'+K.dEq+u+'</b>equiv. diameter</div><div><b>'+K.area+u2+'</b>area</div></div>'+
        '<div style="margin-top:10px">'+lin('Asymmetry (mean of the 2 axes)',K.assim2+'%')+lin('Border irregularity',K.compac+' × circle')+
        lin('Solidity',K.solidez+'%')+lin('Perimeter',K.per+u)+lin('Nodes adjusted by you',K.nos)+'</div>'+
-       (K.mm?'':'<div class="aviso" style="margin-top:10px">⚠ No scale in the dataset — values in pixels.</div>')+'</div>';
+       (K.mm?'':'<div class="aviso" style="margin-top:10px">⚠ No scale in the dataset — values in pixels of the original image.</div>')+'</div>';
   }
   h+='</div><div>';
   h+='<div class="card"><h3>The lesion</h3>'+lin('Image',bkEsc(L.id))+
