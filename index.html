@@ -2367,7 +2367,15 @@ function bkMontaAcoes(id){
      '<textarea id="bka4o" placeholder="Message (optional)"></textarea><button class="bkok" onclick="bkPede4('+id+')">Schedule follow-up</button>');
   h+=bkAc(5,'Internal message to nursing','<textarea id="bka5o" placeholder="Message to the nursing team"></textarea><button class="bkok" onclick="bkPede5('+id+')">Send</button>');
   h+=bkAc(6,'Message to the patient','<textarea id="bka6o" placeholder="Message to the patient"></textarea><button class="bkok" onclick="bkPede6('+id+')">Send</button> <button class="bkok" style="background:#8E2B2F" onclick="bkNaoResp('+id+')">Patient did not reply</button>');
-  h+='<div class="bkac"><button onclick="bkChatAbre('+id+')">7 · Talk to the referring physician</button></div>';
+  /* 01/12/2026 (Fabio): the doctor spends most of the time here, so every request is at hand without leaving the tool. Same requests as the doctor's station. */
+  h+=bkAc(7,'Indicate biopsy','<div style="font-size:12px;color:#B9B2A6">Type</div><select id="bka7t"><option>Punch</option><option>Excisional</option><option>Shave</option><option>Incisional</option></select>'+
+     '<div style="font-size:12px;color:#B9B2A6">Priority</div><select id="bka7p"><option>Routine</option><option>Priority</option></select>'+
+     '<label class="ck"><input type="checkbox" id="bka7a" checked> Check anticoagulants</label><label class="ck"><input type="checkbox" id="bka7b" checked> Check allergies</label>'+
+     '<textarea id="bka7o" placeholder="Site and note for nursing (the nursing team schedules the session day)"></textarea><button class="bkok" onclick="bkPede7('+id+')">Send to nursing</button>');
+  h+=bkAc(8,'In-person assessment or minor procedure','<select id="bka8t"><option>In-person assessment</option><option>Cryotherapy</option><option>Curettage</option><option>Excision</option></select><textarea id="bka8o" placeholder="Note"></textarea><button class="bkok" onclick="bkPede8('+id+')">Send to nursing</button>');
+  h+=bkAc(9,'Refer to oncology','<select id="bka9t"><option>Oncology</option><option>Surgery</option><option>Plastic surgery</option></select><select id="bka9u"><option>Routine</option><option>Urgent</option></select><textarea id="bka9o" placeholder="Case summary (the report goes attached)"></textarea><button class="bkok" onclick="bkPede9('+id+')">Refer</button>');
+  h+=bkAc(10,'Advise and close','<select id="bka10m" onchange="var o=document.getElementById(\'bka10o\'); if(this.value) o.value=this.value;"><option value="">Templates…</option><option>Your lesion looks benign. Use sunscreen and check your skin once a month.</option><option>No change needed now. If it grows, bleeds or changes colour, come back to the health post.</option></select><textarea id="bka10o" placeholder="Guidance to the patient, in plain language"></textarea><button class="bkok" onclick="bkPede10('+id+')">Advise and close</button>');
+  h+='<div class="bkac"><button onclick="bkChatAbre('+id+')">11 · Talk to the referring physician</button></div>';
   h+='<div class="bkhist"><h5>Patient history</h5>'+((E.hist&&E.hist.length)?E.hist.slice().reverse().map(function(r){
        return '<div class="it"><i>'+bkEsc(r.quando)+'</i> · <b>'+bkEsc(r.tipo)+'</b>'+(r.txt?'<br>'+bkTxt(r.txt):'')+'</div>'; }).join(''):'<div class="it"><i>Nothing recorded yet for this image.</i></div>')+'</div>';
   j.querySelector('.bkjcorpo').innerHTML=h;
@@ -2385,6 +2393,10 @@ function bkPede3(id){ var a=bkVal('bka3a'), b=bkVal('bka3b'); if(!a&&!b){ alert(
   bkHist(id,'Review with the patient (sent to nursing)',[a?'lesion history (ABCDE)':'',b?'new risk-factor history':''].filter(Boolean).join(' + ')+(bkVal('bka3o')?'\nFor nursing: '+bkVal('bka3o'):'')); }
 function bkPede4(id){ var d=bkVal('bka4d'); if(!d){ alert('Choose the reassessment date.'); return; } var p=d.split('-');
   bkMudaFila(id,{f:'aguardando',prev:d,medico:bkVal('bka4m')},'Follow-up scheduled','Reassessment on '+bkBR(d)+' with '+bkVal('bka4m')+(bkVal('bka4e')?' · nursing notified':'')+(bkVal('bka4p')?' · patient notified':'')+(bkVal('bka4o')?'\n'+bkVal('bka4o'):'')); }
+function bkPede7(id){ bkHist(id,'Biopsy indicated',bkVal('bka7t')+' · '+bkVal('bka7p')+(document.getElementById('bka7a').checked?' · check anticoagulants':'')+(document.getElementById('bka7b').checked?' · check allergies':'')+(bkVal('bka7o')?'\n'+bkVal('bka7o'):'')+'\nWaiting for the nursing team to schedule the session day.'); }
+function bkPede8(id){ bkHist(id,'In-person / minor procedure requested',bkVal('bka8t')+(bkVal('bka8o')?'\n'+bkVal('bka8o'):'')); }
+function bkPede9(id){ bkHist(id,'Referred',bkVal('bka9t')+' · '+bkVal('bka9u')+(bkVal('bka9o')?'\n'+bkVal('bka9o'):'')+'\nStays on the list until the other service confirms.'); }
+function bkPede10(id){ var o=bkVal('bka10o'); if(!o){ alert('Write the guidance to the patient.'); return; } bkMudaFila(id,{f:'laudada',data:bkDia(0),medico:'',texto:o},'Advised and closed',o); }
 function bkPede5(id){ var o=bkVal('bka5o'); if(!o){ alert('Write the message.'); return; } bkHist(id,'Message to the nursing team',o); }
 function bkPede6(id){ var o=bkVal('bka6o'); if(!o){ alert('Write the message.'); return; } bkHist(id,'Message to the patient',o); }
 function bkMontaChat(id){
