@@ -2347,7 +2347,10 @@ function bkJanela(nome,titulo,x,y,w,fechar){
     try{ localStorage.setItem('bk_pos_'+nome,JSON.stringify({x:j.offsetLeft,y:j.offsetTop})); }catch(e){} });
   return j;
 }
-function bkHist(id,tipo,txt){ var E=ed(id); E.hist=E.hist||[]; E.hist.push({tipo:tipo,txt:txt,quando:bkAgora()}); grava(); bkMontaAcoes(id); }
+function bkHist(id,tipo,txt){ var E=ed(id); E.hist=E.hist||[]; E.hist.push({tipo:tipo,txt:txt,quando:bkAgora()}); grava(); bkCompartilha(id,tipo,txt); bkMontaAcoes(id); }
+/* 01/12/2026 (Fabio): the tool is the root. What the doctor asks here, looking at the lesion, goes to the doctor's station (same site, same browser in this demonstration). */
+function bkCompartilha(id,tipo,txt){ try{ var x=BK.porId[id], L=(x&&x.B)||{}, k='dop_pedidos', A=JSON.parse(localStorage.getItem(k)||'[]');
+  A.push({lesao:L.id||String(id),foto:FOTOS[x?x.foto:0]||'',tipo:tipo,txt:txt||'',quando:new Date().toISOString()}); localStorage.setItem(k,JSON.stringify(A.slice(-200))); }catch(e){} }
 function bkAc(n,tit,corpo){ return '<div class="bkac" id="bkac'+n+'"><button onclick="this.parentNode.classList.toggle(\'on\')">'+n+' · '+tit+'</button><div class="bkacc">'+corpo+'</div></div>'; }
 function bkVal(i){ var el=document.getElementById(i); return el?(el.type==='checkbox'?el.checked:el.value.trim()):''; }
 function bkMontaAcoes(id){
