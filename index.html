@@ -1907,6 +1907,15 @@ function bkInicia(J){
   rot.className='bkrot on'; if(rot.parentNode!==document.body||document.body.firstChild!==rot) document.body.insertBefore(rot,document.body.firstChild);
   document.getElementById('bkCarregando').style.display='none';
   bkSemeia(); bkContaFilas(); bkOpcoes(); bkMontaEst(); bkMontaSobre(); bkVaiFila();
+  bkPescar();
+}
+/* 01/12/2026 (Fabio): pescaria vinda da estacao do medico (/plataforma/medico/): ?pescar=1 abre a proxima lesao de 'A laudar', pela ordem de revisao. O medico nao escolhe. */
+function bkPescar(){
+  if(!/[?&]pescar=1\b/.test(location.search)) return;
+  var L=LES.filter(function(x){ return bkFilaDe(x).f==='alaudar'; });
+  L.sort(function(x,y){ var a=BK_REVORD[x.B.revisao], b=BK_REVORD[y.B.revisao]; a=(a===undefined?9:a); b=(b===undefined?9:b); return a-b || x.id-y.id; });
+  if(!L.length) return;
+  setTimeout(function(){ try{ abrirPincel(L[0].id); }catch(e){} },300);
 }
 function bkOpcoes(){
   var Ls=BK.J.lesoes, pec={}, tm={}, ca={};
